@@ -69,6 +69,16 @@ def render_home():
     st.markdown("<h1 style='text-align:center;margin-bottom:0.2rem;'>📚 高中课本知识要点</h1>", unsafe_allow_html=True)
     st.markdown("<p style='text-align:center;color:#888;margin-bottom:2rem;'>选择科目开始阅读</p>", unsafe_allow_html=True)
 
+    # 只给 9 个科目按钮上色（改 background/color，不碰尺寸与文字方向）
+    color_rules = []
+    for i, subj in enumerate(SUBJECTS, start=1):
+        c = subj["color"]
+        color_rules.append(
+            f'.stHorizontalBlock > .stColumn:nth-child({i}) button[kind="secondary"] {{'
+            f'background-color: {c} !important; color: #fff !important; border: none !important; }}'
+        )
+    st.markdown("<style>" + "".join(color_rules) + "</style>", unsafe_allow_html=True)
+
     cols = st.columns(len(SUBJECTS))
     for col, subj in zip(cols, SUBJECTS):
         with col:
@@ -103,6 +113,14 @@ def render_subject():
         unsafe_allow_html=True,
     )
 
+    # 年级色条按钮用 primary 类型上色（科目主题色），书名/返回保持默认 secondary
+    st.markdown(
+        f"<style>div[data-testid='stButton'] button[kind='primary'] {{"
+        f"background-color: {color} !important; color: #fff !important; border: none !important; }}"
+        f"</style>",
+        unsafe_allow_html=True,
+    )
+
     books_by_grade = BOOKS[subject]
     for grade in GRADES:
         grade_books = books_by_grade[grade]
@@ -112,6 +130,7 @@ def render_subject():
             key=f"grade_{subject}_{grade}",
             on_click=go_reader,
             args=(grade_books[0],),
+            type="primary",
             use_container_width=True,
         )
 
