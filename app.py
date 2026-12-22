@@ -29,7 +29,13 @@ GLOBAL_CSS = """
   html, body, .stApp {
     background: #ffffff;
   }
-  .block-container { padding-top: 1.5rem; padding-bottom: 2rem; max-width: 1200px; }
+  .block-container { padding-top: 2.5rem; padding-bottom: 2rem; max-width: 1200px; }
+  /* 隐藏 Streamlit 顶部深色 header 工具栏，避免遮挡内容 */
+  header[data-testid="stHeader"] {
+    background: transparent !important;
+  }
+  #MainMenu, footer { visibility: hidden; }
+  .stToolbar { display: none; }
 </style>
 """
 
