@@ -6,14 +6,20 @@
   3. 立体书阅读器：纯白背景 + 阴影的立体书，方向键翻页，双击铺满。
 """
 
+import os
+
 import streamlit as st
-from streamlit.components.v1 import html as components_html
+import streamlit.components.v1 as components
 
 from data.books import SUBJECTS, GRADES, BOOKS
 from data.page_image import generate_page_image
 from data.knowledge import match_knowledge
 
 st.set_page_config(page_title="高中课本知识要点", layout="wide")
+
+# 双向组件：前端 HTML 通过 Streamlit.setComponentValue 回传点击事件
+_FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
+nav_component = components.declare_component("nav_component", path=_FRONTEND_DIR)
 
 # ---------------------------------------------------------------------------
 # 全局 CSS
@@ -64,69 +70,13 @@ def render_home():
     st.markdown("<h1 style='text-align:center;margin-bottom:0.2rem;'>📚 高中课本知识要点</h1>", unsafe_allow_html=True)
     st.markdown("<p style='text-align:center;color:#888;margin-bottom:2rem;'>选择科目开始阅读</p>", unsafe_allow_html=True)
 
-    # 用自定义组件渲染彩虹竖列，色块点击直接回传 Python（不依赖隐藏按钮/DOM 结构）
-    cards = []
-    for subj in SUBJECTS:
-        cards.append({
-            "name": subj["name"],
-            "color": subj["color"],
-            "emoji": subj.get("emoji", ""),
-        })
-
-    import json as _json
-    cards_json = _json.dumps(cards, ensure_ascii=False)
-
-    picked = components_html(
-        f"""
-        <style>
-          .rainbow-grid {{
-            display: flex; gap: 10px; width: 100%; height: 78vh;
-          }}
-          .r-card {{
-            flex: 1; border-radius: 14px;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center; gap: 18px;
-            cursor: pointer; border: none;
-            box-shadow: 0 10px 24px rgba(0,0,0,0.22);
-            transition: transform .22s cubic-bezier(.4,.1,.2,1), box-shadow .22s ease;
-          }}
-          .r-card:hover {{
-            transform: translateY(-10px);
-            box-shadow: 0 18px 34px rgba(0,0,0,0.3);
-          }}
-          .r-emoji {{ font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }}
-          .r-name {{
-            color: #fff; font-size: 2.1rem; font-weight: 700;
-            writing-mode: vertical-rl; text-shadow: 0 2px 6px rgba(0,0,0,0.25);
-          }}
-        </style>
-        <div class="rainbow-grid" id="grid"></div>
-        <script>
-          const cards = {cards_json};
-          const grid = document.getElementById('grid');
-          cards.forEach(function(c){{
-            const el = document.createElement('div');
-            el.className = 'r-card';
-            el.style.background = 'linear-gradient(180deg,' + c.color + ',' + c.color + 'cc 55%,' + c.color + '88)';
-            el.innerHTML =
-              '<span class="r-emoji">' + c.emoji + '</span>' +
-              '<span class="r-name">' + c.name + '</span>';
-            el.addEventListener('click', function(){{
-              window.parent.postMessage({{
-                isStreamlitMessage: true,
-                type: 'streamlit:setComponentValue',
-                data: c.name,
-              }}, '*');
-            }});
-            grid.appendChild(el);
-          }});
-        </script>
-        """,
-        height=560,
-    )
-
-    if picked:
-        go_subject(picked)
+    cards = [
+        {"name": s["name"], "color": s["color"], "emoji": s.get("emoji", "")}
+        for s in SUBJECTS
+    ]
+    picked = nav_component(mode="home", cards=cards, key="nav_home", default=None)
+    if picked and isinstance(picked, dict) and picked.get("action") == "subject":
+        go_subject(picked["name"])
         st.rerun()
 
 
@@ -162,7 +112,6 @@ def render_subject():
     )
 
     # 构造年级/书名数据，传给前端组件
-    import json as _json
     grades_data = []
     for idx, grade in enumerate(GRADES):
         grades_data.append({
@@ -170,104 +119,12 @@ def render_subject():
             "opacity": 0.95 - idx * 0.18,
             "books": [b["title"] for b in BOOKS[subject][grade]],
         })
-    grades_json = _json.dumps(grades_data, ensure_ascii=False)
 
-    picked = components_html(
-        f"""
-        <style>
-          .subject-root {{
-            font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
-          }}
-          .grade-bar {{
-            display: flex; align-items: center; gap: 10px;
-            height: 42px; padding: 0 20px; margin: 1.1rem 0 0.8rem 0;
-            border-radius: 8px; color: #fff; font-weight: 700;
-            letter-spacing: 2px; cursor: pointer;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.12);
-            transition: all .25s ease;
-          }}
-          .grade-bar:hover {{
-            box-shadow: 0 6px 16px rgba(0,0,0,0.22);
-            transform: translateY(-2px);
-          }}
-          .grade-bar .g-arrow {{
-            opacity: 0; transition: opacity .25s ease, transform .25s ease;
-            transform: translateX(-6px);
-          }}
-          .grade-bar:hover .g-arrow {{
-            opacity: 1; transform: translateX(0);
-          }}
-          .grade-label {{
-            flex: 0 0 auto; min-width: 44px; font-size: 1.05rem;
-          }}
-          .book-row {{ display: flex; gap: 10px; flex-wrap: wrap; }}
-          .book-chip {{
-            flex: 1 1 0; min-width: 200px;
-            padding: 12px 16px; border-radius: 8px; cursor: pointer;
-            border: 1px solid #e0e0e0; background: #fff;
-            color: #333; font-size: 0.95rem; text-align: center;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-            transition: all .2s ease;
-          }}
-          .book-chip:hover {{
-            border-color: {color}; color: {color};
-            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-            transform: translateY(-2px);
-          }}
-        </style>
-        <div class="subject-root" id="subjectRoot"></div>
-        <script>
-          const grades = {grades_json};
-          const color = {_json.dumps(color)};
-          const root = document.getElementById('subjectRoot');
+    picked = nav_component(mode="subject", color=color, grades=grades_data,
+                           key="nav_subject", default=None)
 
-          function post(value){{
-            window.parent.postMessage({{
-              isStreamlitMessage: true,
-              type: 'streamlit:setComponentValue',
-              data: value,
-            }}, '*');
-          }}
-
-          grades.forEach(function(g){{
-            const bar = document.createElement('div');
-            bar.className = 'grade-bar';
-            bar.style.background = 'linear-gradient(90deg,' + color + ',' + color + 'bb)';
-            bar.style.opacity = g.opacity;
-            bar.innerHTML =
-              '<span class="grade-label">' + g.grade + '</span>' +
-              '<span class="g-arrow">→</span>';
-            bar.addEventListener('click', function(){{
-              // 点击年级色条：进入该年级第一本书
-              if (g.books.length) post('grade:' + g.books[0]);
-            }});
-            root.appendChild(bar);
-
-            const row = document.createElement('div');
-            row.className = 'book-row';
-            g.books.forEach(function(title){{
-              const chip = document.createElement('div');
-              chip.className = 'book-chip';
-              chip.textContent = title;
-              chip.addEventListener('click', function(){{
-                post('book:' + title);
-              }});
-              row.appendChild(chip);
-            }});
-            root.appendChild(row);
-          }});
-        </script>
-        """,
-        height=520,
-    )
-
-    if picked:
-        if picked.startswith("grade:"):
-            book = _find_book(subject, picked[6:])
-        elif picked.startswith("book:"):
-            book = _find_book(subject, picked[5:])
-        else:
-            book = None
+    if picked and isinstance(picked, dict) and picked.get("action") == "book":
+        book = _find_book(subject, picked.get("title"))
         if book:
             go_reader(book)
             st.rerun()
@@ -529,7 +386,7 @@ def render_book_widget(color, title, subject, pages):
     </script>
     """
 
-    components_html(component, height=620)
+    components.html(component, height=620)
 
 
 # ---------------------------------------------------------------------------
