@@ -140,7 +140,11 @@ def _find_book(subject, title):
 
 def render_subject():
     subject = st.session_state.subject
-    subj_meta = next(s for s in SUBJECTS if s["name"] == subject)
+    subj_meta = next((s for s in SUBJECTS if s["name"] == subject), None)
+    if subj_meta is None:
+        go_home()
+        st.rerun()
+        return
     color = subj_meta["color"]
 
     st.markdown(
@@ -269,7 +273,11 @@ def render_subject():
 def render_reader():
     book = st.session_state.book
     subject = st.session_state.subject
-    subj_meta = next(s for s in SUBJECTS if s["name"] == subject)
+    subj_meta = next((s for s in SUBJECTS if s["name"] == subject), None)
+    if subj_meta is None or not _is_valid_book(book):
+        go_home()
+        st.rerun()
+        return
     color = subj_meta["color"]
 
     chapters = book.get("chapters", [])
@@ -519,6 +527,31 @@ def render_book_widget(color, title, subject, pages):
 # ---------------------------------------------------------------------------
 # 路由
 # ---------------------------------------------------------------------------
+_SUBJECT_NAMES = {s["name"] for s in SUBJECTS}
+
+
+def _is_valid_subject(name):
+    return name in _SUBJECT_NAMES
+
+
+def _is_valid_book(book):
+    return isinstance(book, dict) and "title" in book and "chapters" in book
+
+
+# 状态自愈：session_state 可能因页面刷新/直接访问 URL 而残留不一致状态，
+# 这里在进入任何非首页视图前做校验，异常时回退首页，避免 StopIteration 等崩溃。
+if st.session_state.view == "subject":
+    if not _is_valid_subject(st.session_state.subject):
+        st.session_state.view = "home"
+        st.session_state.subject = None
+        st.session_state.book = None
+elif st.session_state.view == "reader":
+    if (not _is_valid_subject(st.session_state.subject)
+            or not _is_valid_book(st.session_state.book)):
+        st.session_state.view = "home"
+        st.session_state.subject = None
+        st.session_state.book = None
+
 if st.session_state.view == "home":
     render_home()
 elif st.session_state.view == "subject":
