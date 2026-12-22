@@ -29,7 +29,6 @@ GLOBAL_CSS = """
     background: transparent !important;
   }
   #MainMenu, footer { visibility: hidden; }
-  .stToolbar { display: none; }
 </style>
 """
 
@@ -70,48 +69,14 @@ def render_home():
     st.markdown("<h1 style='text-align:center;margin-bottom:0.2rem;'>📚 高中课本知识要点</h1>", unsafe_allow_html=True)
     st.markdown("<p style='text-align:center;color:#888;margin-bottom:2rem;'>选择科目开始阅读</p>", unsafe_allow_html=True)
 
-    # 首页科目按钮样式：primary 按钮 → 竖向彩色大色块（注入一次，按列上色）
-    color_rules = []
-    for i, subj in enumerate(SUBJECTS, start=1):
-        color_rules.append(
-            f'div[data-testid="stColumn"]:nth-child({i}) button[kind="primary"] {{'
-            f'background: linear-gradient(180deg, {subj["color"]}, {subj["color"]}cc 55%, {subj["color"]}88) !important;'
-            f'color: #fff !important;'
-            f'}}'
-        )
-    st.markdown(
-        f"""
-        <style>
-        div[data-testid="stButton"] button[kind="primary"] {{
-            border: none !important;
-            border-radius: 14px !important;
-            height: 460px !important;
-            width: 100% !important;
-            font-size: 1.6rem !important;
-            font-weight: 700 !important;
-            white-space: pre-line !important;
-            box-shadow: 0 10px 24px rgba(0,0,0,0.18) !important;
-            transition: transform .2s ease, box-shadow .2s ease !important;
-        }}
-        div[data-testid="stButton"] button[kind="primary"]:hover {{
-            transform: translateY(-8px) !important;
-            box-shadow: 0 18px 34px rgba(0,0,0,0.28) !important;
-        }}
-        {' '.join(color_rules)}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
     cols = st.columns(len(SUBJECTS))
     for col, subj in zip(cols, SUBJECTS):
         with col:
             st.button(
-                f"{subj['emoji']}\n{subj['name']}",
+                f"{subj['emoji']} {subj['name']}",
                 key=f"subject_{subj['name']}",
                 on_click=go_subject,
                 args=(subj["name"],),
-                type="primary",
                 use_container_width=True,
             )
 
@@ -138,44 +103,19 @@ def render_subject():
         unsafe_allow_html=True,
     )
 
-    # 年级色条样式（primary 按钮 → 彩色横条），注入一次
-    st.markdown(
-        f"""
-        <style>
-        div[data-testid="stButton"] button[kind="primary"] {{
-            background: linear-gradient(90deg, {color}, {color}bb) !important;
-            color: #fff !important;
-            border: none !important;
-            border-radius: 6px !important;
-            height: 42px !important;
-            width: 33.3% !important;
-            font-weight: 700 !important;
-            letter-spacing: 2px !important;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.12) !important;
-            transition: width .25s ease, box-shadow .25s ease !important;
-        }}
-        div[data-testid="stButton"] button[kind="primary"]:hover {{
-            width: 38% !important;
-            box-shadow: 0 5px 14px rgba(0,0,0,0.2) !important;
-        }}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
     books_by_grade = BOOKS[subject]
-    for idx, grade in enumerate(GRADES):
+    for grade in GRADES:
         grade_books = books_by_grade[grade]
 
         st.button(
-            f"{grade} →",
+            f"{grade} → 进入",
             key=f"grade_{subject}_{grade}",
             on_click=go_reader,
             args=(grade_books[0],),
-            type="primary",
+            use_container_width=True,
         )
 
-        # 书名按钮（默认 secondary）
+        # 书名按钮
         bcols = st.columns(len(grade_books))
         for col, book in zip(bcols, grade_books):
             with col:
