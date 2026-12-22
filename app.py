@@ -69,7 +69,7 @@ def render_home():
     st.markdown("<h1 style='text-align:center;margin-bottom:0.2rem;'>📚 高中课本知识要点</h1>", unsafe_allow_html=True)
     st.markdown("<p style='text-align:center;color:#888;margin-bottom:2rem;'>选择科目开始阅读</p>", unsafe_allow_html=True)
 
-    # 只给 9 个科目按钮上色（改 background/color，不碰尺寸与文字方向）
+    # 只给 9 个科目按钮上色 + 竖排文字（改 background/color/文字方向，不碰按钮尺寸）
     color_rules = []
     for i, subj in enumerate(SUBJECTS, start=1):
         c = subj["color"]
@@ -77,13 +77,50 @@ def render_home():
             f'.stHorizontalBlock > .stColumn:nth-child({i}) button[kind="secondary"] {{'
             f'background-color: {c} !important; color: #fff !important; border: none !important; }}'
         )
-    st.markdown("<style>" + "".join(color_rules) + "</style>", unsafe_allow_html=True)
+    st.markdown(
+        "<style>"
+        + "".join(color_rules)
+        + """
+        .stHorizontalBlock button[kind="secondary"] {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.6rem !important;
+            min-height: 300px !important;
+            white-space: pre-line !important;
+            line-height: 1.1 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.22) !important;
+            transition: transform .22s cubic-bezier(.4,.1,.2,1), box-shadow .22s ease !important;
+        }
+        .stHorizontalBlock button[kind="secondary"]:hover {
+            transform: translateY(-10px) !important;
+            box-shadow: 0 18px 34px rgba(0,0,0,0.32) !important;
+        }
+        .stHorizontalBlock button[kind="secondary"] .st-emotion-cache-none {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 0.6rem !important;
+        }
+        .stHorizontalBlock button[kind="secondary"] p {
+            writing-mode: vertical-rl !important;
+            text-orientation: upright !important;
+            letter-spacing: 0.35em !important;
+            font-size: 1.5rem !important;
+            font-weight: 700 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
     cols = st.columns(len(SUBJECTS))
     for col, subj in zip(cols, SUBJECTS):
         with col:
             st.button(
-                f"{subj['emoji']} {subj['name']}",
+                f"{subj['emoji']}\n{subj['name']}",
                 key=f"subject_{subj['name']}",
                 on_click=go_subject,
                 args=(subj["name"],),
@@ -116,7 +153,13 @@ def render_subject():
     # 年级色条按钮用 primary 类型上色（科目主题色），书名/返回保持默认 secondary
     st.markdown(
         f"<style>div[data-testid='stButton'] button[kind='primary'] {{"
-        f"background-color: {color} !important; color: #fff !important; border: none !important; }}"
+        f"background-color: {color} !important; color: #fff !important; border: none !important; "
+        f"border-radius: 8px !important; "
+        f"box-shadow: 0 3px 8px rgba(0,0,0,0.14) !important; "
+        f"transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease; }}"
+        f"div[data-testid='stButton'] button[kind='primary']:hover {{"
+        f"transform: translateY(-2px) !important; "
+        f"box-shadow: 0 7px 18px rgba(0,0,0,0.26) !important; }}"
         f"</style>",
         unsafe_allow_html=True,
     )
