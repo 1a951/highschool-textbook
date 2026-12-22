@@ -112,7 +112,11 @@ def render_home():
               '<span class="r-emoji">' + c.emoji + '</span>' +
               '<span class="r-name">' + c.name + '</span>';
             el.addEventListener('click', function(){{
-              window.parent.postMessage({{type: 'streamlit:setComponentValue', value: c.name}}, '*');
+              window.parent.postMessage({{
+                isStreamlitMessage: true,
+                type: 'streamlit:setComponentValue',
+                data: c.name,
+              }}, '*');
             }});
             grid.appendChild(el);
           }});
@@ -218,7 +222,11 @@ def render_subject():
           const root = document.getElementById('subjectRoot');
 
           function post(value){{
-            window.parent.postMessage({{type: 'streamlit:setComponentValue', value: value}}, '*');
+            window.parent.postMessage({{
+              isStreamlitMessage: true,
+              type: 'streamlit:setComponentValue',
+              data: value,
+            }}, '*');
           }}
 
           grades.forEach(function(g){{
